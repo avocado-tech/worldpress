@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WORLD PRESS — Global News Feed</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=IBM+Plex+Mono:wght@300;400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0a0a0a;
+    --paper: #f4f0e8;
+    --dim: #1a1a1a;
+    --mid: #2a2a2a;
+    --muted: #555;
+    --accent: #c8a84b;
+    --us: #4a90d9;
+    --europe: #5cb85c;
+    --mideast: #e8834a;
+    --asia: #d95b8a;
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-body: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: #e8e4dc;
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* HEADER */
+  header {
+    border-bottom: 1px solid #333;
+    padding: 0 16px;
+    position: sticky;
+    top: 0;
+    background: rgba(10,10,10,0.97);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0 8px;
+    gap: 12px;
+  }
+
+  .masthead {
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 4vw, 1.8rem);
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    color: var(--paper);
+    white-space: nowrap;
+  }
+
+  .masthead span {
+    color: var(--accent);
+  }
+
+  .header-meta {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  .header-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 6px 10px;
+    border: 1px solid #444;
+    background: transparent;
+    color: #aaa;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active { border-color: var(--accent); color: var(--accent); background: rgba(200,168,75,0.08); }
+
+  /* REGION FILTER BAR */
+  .filter-bar {
+    display: flex;
+    gap: 6px;
+    padding: 8px 0 10px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .filter-bar::-webkit-scrollbar { display: none; }
+
+  .region-pill {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    padding: 4px 10px;
+    border: 1px solid #333;
+    background: transparent;
+    color: #888;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+    transition: all 0.15s;
+    border-radius: 2px;
+  }
+
+  .region-pill[data-region="all"].active,
+  .region-pill[data-region="all"]:hover { border-color: #888; color: #ddd; background: rgba(255,255,255,0.05); }
+  .region-pill[data-region="us"].active,
+  .region-pill[data-region="us"]:hover { border-color: var(--us); color: var(--us); background: rgba(74,144,217,0.08); }
+  .region-pill[data-region="europe"].active,
+  .region-pill[data-region="europe"]:hover { border-color: var(--europe); color: var(--europe); background: rgba(92,184,92,0.08); }
+  .region-pill[data-region="mideast"].active,
+  .region-pill[data-region="mideast"]:hover { border-color: var(--mideast); color: var(--mideast); background: rgba(232,131,74,0.08); }
+  .region-pill[data-region="asia"].active,
+  .region-pill[data-region="asia"]:hover { border-color: var(--asia); color: var(--asia); background: rgba(217,91,138,0.08); }
+
+  /* TRANSLATE BAR */
+  .translate-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0 10px;
+    border-top: 1px solid #1e1e1e;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+
+  .translate-bar label { color: var(--accent); }
+
+  .translate-toggle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+  }
+
+  .toggle-switch {
+    width: 28px;
+    height: 15px;
+    background: #333;
+    border-radius: 8px;
+    position: relative;
+    transition: background 0.2s;
+    flex-shrink: 0;
+  }
+
+  .toggle-switch.on { background: var(--accent); }
+
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    width: 11px; height: 11px;
+    background: white;
+    border-radius: 50%;
+    top: 2px; left: 2px;
+    transition: left 0.2s;
+  }
+
+  .toggle-switch.on::after { left: 15px; }
+
+  /* MAIN LAYOUT */
+  main {
+    padding: 16px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* STATUS BAR */
+  .status-bar {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: var(--muted);
+    padding: 8px 0 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1e1e1e;
+    margin-bottom: 16px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .status-dot {
+    width: 6px; height: 6px;
+    background: #3a3;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 5px;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* SOURCE GRID */
+  .sources-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 480px) {
+    .sources-grid { grid-template-columns: 1fr; gap: 12px; }
+    main { padding: 10px; }
+  }
+
+  /* SOURCE CARD */
+  .source-card {
+    background: var(--dim);
+    border: 1px solid #222;
+    overflow: hidden;
+    animation: fadeIn 0.4s ease forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+    from { opacity: 0; transform: translateY(8px); }
+  }
+
+  .source-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid #2a2a2a;
+  }
+
+  .source-name {
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--paper);
+    letter-spacing: 0.02em;
+  }
+
+  .source-flag {
+    font-size: 1.1rem;
+    margin-right: 6px;
+  }
+
+  .source-region-tag {
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    padding: 2px 6px;
+    border-radius: 2px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .tag-us { background: rgba(74,144,217,0.15); color: var(--us); border: 1px solid rgba(74,144,217,0.3); }
+  .tag-europe { background: rgba(92,184,92,0.15); color: var(--europe); border: 1px solid rgba(92,184,92,0.3); }
+  .tag-mideast { background: rgba(232,131,74,0.15); color: var(--mideast); border: 1px solid rgba(232,131,74,0.3); }
+  .tag-asia { background: rgba(217,91,138,0.15); color: var(--asia); border: 1px solid rgba(217,91,138,0.3); }
+
+  /* HEADLINES */
+  .headlines-list {
+    padding: 6px 0;
+    min-height: 80px;
+  }
+
+  .headline-item {
+    padding: 8px 14px;
+    border-bottom: 1px solid #1e1e1e;
+    cursor: pointer;
+    transition: background 0.12s;
+    position: relative;
+  }
+
+  .headline-item:last-child { border-bottom: none; }
+  .headline-item:hover { background: rgba(255,255,255,0.03); }
+
+  .headline-text {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    font-weight: 400;
+    color: #ccc;
+    line-height: 1.45;
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  .headline-translated {
+    font-family: var(--font-body);
+    font-size: 0.75rem;
+    color: var(--accent);
+    line-height: 1.4;
+    display: block;
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  .headline-meta {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: #555;
+    margin-top: 2px;
+  }
+
+  .headline-loading {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: #444;
+    padding: 20px 14px;
+    text-align: center;
+    animation: blink 1.2s infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 0.5; }
+    50% { opacity: 1; }
+  }
+
+  .headline-error {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: #554;
+    padding: 12px 14px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  /* TRANSLATE BUTTON on each headline */
+  .translate-btn {
+    font-family: var(--font-mono);
+    font-size: 0.52rem;
+    color: #555;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    letter-spacing: 0.04em;
+    transition: color 0.15s;
+  }
+  .translate-btn:hover { color: var(--accent); }
+
+  /* ADD SOURCE PANEL */
+  .add-source-btn {
+    width: 100%;
+    padding: 20px;
+    border: 1px dashed #333;
+    background: transparent;
+    color: #555;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: all 0.15s;
+    text-align: center;
+  }
+
+  .add-source-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .add-panel {
+    display: none;
+    background: var(--dim);
+    border: 1px solid #333;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+
+  .add-panel.open { display: block; }
+
+  .add-panel h3 {
+    font-family: var(--font-display);
+    font-size: 0.9rem;
+    color: var(--paper);
+    margin-bottom: 12px;
+  }
+
+  .add-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto auto;
+    gap: 8px;
+    align-items: end;
+  }
+
+  @media (max-width: 600px) {
+    .add-form { grid-template-columns: 1fr 1fr; }
+    .add-form .btn-add { grid-column: span 2; }
+  }
+
+  .input-group label {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: #666;
+    margin-bottom: 4px;
+    letter-spacing: 0.06em;
+  }
+
+  .text-input, .select-input {
+    width: 100%;
+    background: #111;
+    border: 1px solid #333;
+    color: #ccc;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 7px 10px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  .text-input:focus, .select-input:focus { border-color: var(--accent); }
+  .select-input option { background: #111; }
+
+  .btn-add {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 7px 14px;
+    background: var(--accent);
+    color: var(--ink);
+    border: none;
+    cursor: pointer;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    transition: opacity 0.15s;
+    white-space: nowrap;
+  }
+
+  .btn-add:hover { opacity: 0.85; }
+
+  /* REMOVE button */
+  .remove-btn {
+    background: none;
+    border: none;
+    color: #444;
+    cursor: pointer;
+    font-size: 0.75rem;
+    padding: 2px 4px;
+    transition: color 0.15s;
+  }
+
+  .remove-btn:hover { color: #c44; }
+
+  /* DIVIDER */
+  .section-divider {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    color: #444;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 12px 0 8px;
+    border-top: 1px solid #1e1e1e;
+    margin-top: 8px;
+    margin-bottom: 12px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+  /* FOOTER */
+  footer {
+    font-family: var(--font-mono);
+    font-size: 0.55rem;
+    color: #333;
+    text-align: center;
+    padding: 24px 16px;
+    letter-spacing: 0.06em;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-top">
+    <div class="masthead">WORLD<span>PRESS</span></div>
+    <div class="header-meta" id="datetime"></div>
+    <div class="header-actions">
+      <button class="btn" id="refreshBtn" onclick="refreshAll()">↻ REFRESH</button>
+      <button class="btn" id="addToggleBtn" onclick="toggleAddPanel()">+ SOURCE</button>
+    </div>
+  </div>
+  <div class="filter-bar">
+    <button class="region-pill active" data-region="all" onclick="filterRegion('all', this)">ALL REGIONS</button>
+    <button class="region-pill" data-region="us" onclick="filterRegion('us', this)">🇺🇸 US</button>
+    <button class="region-pill" data-region="europe" onclick="filterRegion('europe', this)">🌍 EUROPE</button>
+    <button class="region-pill" data-region="mideast" onclick="filterRegion('mideast', this)">🌙 MIDDLE EAST</button>
+    <button class="region-pill" data-region="asia" onclick="filterRegion('asia', this)">🌏 ASIA</button>
+  </div>
+  <div class="translate-bar">
+    <label>TRANSLATE HEADLINES</label>
+    <div class="translate-toggle" onclick="toggleAutoTranslate()">
+      <div class="toggle-switch" id="translateToggle"></div>
+      <span id="translateStatus">OFF</span>
+    </div>
+    <span style="color:#3a3; margin-left:8px;" id="translateNote"></span>
+  </div>
+</header>
+
+<main>
+  <div class="status-bar">
+    <span><span class="status-dot"></span><span id="feedStatus">Loading feeds...</span></span>
+    <span id="lastUpdated"></span>
+  </div>
+
+  <!-- ADD SOURCE PANEL -->
+  <div class="add-panel" id="addPanel">
+    <h3>Add a News Source</h3>
+    <div class="add-form">
+      <div class="input-group">
+        <label>SOURCE NAME</label>
+        <input type="text" class="text-input" id="newName" placeholder="e.g. Reuters">
+      </div>
+      <div class="input-group">
+        <label>RSS FEED URL</label>
+        <input type="text" class="text-input" id="newUrl" placeholder="https://...">
+      </div>
+      <div class="input-group">
+        <label>FLAG EMOJI</label>
+        <input type="text" class="text-input" id="newFlag" placeholder="🏳️" style="width:70px">
+      </div>
+      <div class="input-group">
+        <label>REGION</label>
+        <select class="select-input" id="newRegion">
+          <option value="us">US</option>
+          <option value="europe">Europe</option>
+          <option value="mideast">Middle East</option>
+          <option value="asia">Asia</option>
+        </select>
+      </div>
+      <button class="btn-add btn-add" onclick="addSource()">ADD FEED</button>
+    </div>
+    <p style="font-family:var(--font-mono);font-size:0.55rem;color:#555;margin-top:10px;">
+      Tip: Most major newspapers have RSS feeds. Try searching "[newspaper name] RSS feed" to find the URL.
+    </p>
+  </div>
+
+  <div id="sourcesContainer" class="sources-grid"></div>
+
+  <div style="margin-top:16px;">
+    <button class="add-source-btn" onclick="toggleAddPanel()">＋ ADD ANOTHER SOURCE</button>
+  </div>
+</main>
+
+<footer>WORLD PRESS · GLOBAL NEWS AGGREGATOR · FEEDS VIA RSS · TRANSLATION VIA GOOGLE TRANSLATE</footer>
+
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+const DEFAULT_SOURCES = [
+  // US
+  { id: 's1', name: 'NPR News', flag: '🇺🇸', region: 'us', url: 'https://feeds.npr.org/1001/rss.xml', lang: 'en' },
+  { id: 's2', name: 'AP News', flag: '🇺🇸', region: 'us', url: 'https://feeds.apnews.com/rss/apf-topnews', lang: 'en' },
+  { id: 's3', name: 'Reuters', flag: '🌐', region: 'us', url: 'https://feeds.reuters.com/reuters/topNews', lang: 'en' },
+  { id: 's4', name: 'The New York Times', flag: '🇺🇸', region: 'us', url: 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml', lang: 'en' },
+  // Europe
+  { id: 's5', name: 'BBC World', flag: '🇬🇧', region: 'europe', url: 'https://feeds.bbci.co.uk/news/world/rss.xml', lang: 'en' },
+  { id: 's6', name: 'The Guardian', flag: '🇬🇧', region: 'europe', url: 'https://www.theguardian.com/world/rss', lang: 'en' },
+  { id: 's7', name: 'Der Spiegel (EN)', flag: '🇩🇪', region: 'europe', url: 'https://www.spiegel.de/international/index.rss', lang: 'en' },
+  { id: 's8', name: 'Le Monde', flag: '🇫🇷', region: 'europe', url: 'https://www.lemonde.fr/rss/une.xml', lang: 'fr' },
+  { id: 's9', name: 'El País', flag: '🇪🇸', region: 'europe', url: 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada', lang: 'es' },
+  { id: 's10', name: 'Deutsche Welle', flag: '🇩🇪', region: 'europe', url: 'https://rss.dw.com/rdf/rss-en-all', lang: 'en' },
+  { id: 's11', name: 'Euronews', flag: '🇪🇺', region: 'europe', url: 'https://www.euronews.com/rss?format=mrss&level=theme&name=news', lang: 'en' },
+  // Middle East
+  { id: 's12', name: 'Al Jazeera', flag: '🇶🇦', region: 'mideast', url: 'https://www.aljazeera.com/xml/rss/all.xml', lang: 'en' },
+  { id: 's13', name: 'Arab News', flag: '🇸🇦', region: 'mideast', url: 'https://www.arabnews.com/rss.xml', lang: 'en' },
+  { id: 's14', name: 'Haaretz (EN)', flag: '🇮🇱', region: 'mideast', url: 'https://www.haaretz.com/cmlink/1.628765', lang: 'en' },
+  { id: 's15', name: 'Jerusalem Post', flag: '🇮🇱', region: 'mideast', url: 'https://www.jpost.com/rss/rssfeedsfrontpage.aspx', lang: 'en' },
+  { id: 's16', name: 'Hurriyet Daily News', flag: '🇹🇷', region: 'mideast', url: 'https://www.hurriyetdailynews.com/rss', lang: 'en' },
+  { id: 's17', name: 'Tehran Times', flag: '🇮🇷', region: 'mideast', url: 'https://www.tehrantimes.com/rss', lang: 'en' },
+  { id: 's18', name: 'Middle East Eye', flag: '🌙', region: 'mideast', url: 'https://www.middleeasteye.net/rss', lang: 'en' },
+  // Asia
+  { id: 's19', name: 'South China Morning Post', flag: '🇭🇰', region: 'asia', url: 'https://www.scmp.com/rss/91/feed', lang: 'en' },
+  { id: 's20', name: 'Japan Times', flag: '🇯🇵', region: 'asia', url: 'https://www.japantimes.co.jp/feed/', lang: 'en' },
+  { id: 's21', name: 'Global Times (China)', flag: '🇨🇳', region: 'asia', url: 'https://www.globaltimes.cn/rss/outbrain.xml', lang: 'en' },
+  { id: 's22', name: 'The Hindu', flag: '🇮🇳', region: 'asia', url: 'https://www.thehindu.com/news/international/feeder/default.rss', lang: 'en' },
+  { id: 's23', name: 'Nikkei Asia', flag: '🇯🇵', region: 'asia', url: 'https://asia.nikkei.com/rss/feed/nar', lang: 'en' },
+];
+
+// RSS loading strategies in order of reliability
+const RSS2JSON = 'https://api.rss2json.com/v1/api.json?rss_url=';
+const PROXIES = [
+  url => `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`,
+  url => `https://corsproxy.io/?${encodeURIComponent(url)}`,
+];
+
+let sources = [];
+let autoTranslate = false;
+let activeRegion = 'all';
+let loadedCount = 0;
+let totalCount = 0;
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+function init() {
+  // Version bump clears stale source cache
+  const VERSION = 'v2';
+  if (localStorage.getItem('wp_version') !== VERSION) {
+    localStorage.removeItem('wp_sources');
+    localStorage.setItem('wp_version', VERSION);
+  }
+  // Load saved sources or use defaults
+  const saved = localStorage.getItem('wp_sources');
+  sources = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_SOURCES));
+  const savedTranslate = localStorage.getItem('wp_translate');
+  autoTranslate = savedTranslate === 'true';
+  updateTranslateUI();
+  updateDatetime();
+  setInterval(updateDatetime, 60000);
+  renderAll();
+}
+
+function saveSources() {
+  localStorage.setItem('wp_sources', JSON.stringify(sources));
+}
+
+// ─── DATETIME ────────────────────────────────────────────────────────────────
+function updateDatetime() {
+  const now = new Date();
+  document.getElementById('datetime').innerHTML =
+    now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) +
+    '<br>' + now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+}
+
+// ─── FILTER ──────────────────────────────────────────────────────────────────
+function filterRegion(region, el) {
+  activeRegion = region;
+  document.querySelectorAll('.region-pill').forEach(p => p.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.source-card').forEach(card => {
+    card.style.display = (region === 'all' || card.dataset.region === region) ? '' : 'none';
+  });
+}
+
+// ─── TRANSLATE TOGGLE ────────────────────────────────────────────────────────
+function toggleAutoTranslate() {
+  autoTranslate = !autoTranslate;
+  localStorage.setItem('wp_translate', autoTranslate);
+  updateTranslateUI();
+  if (autoTranslate) {
+    document.querySelectorAll('.headline-item').forEach(item => {
+      const title = item.dataset.title;
+      const lang = item.dataset.lang;
+      if (lang !== 'en' && !item.querySelector('.headline-translated')) {
+        translateHeadline(item, title);
+      }
+    });
+  } else {
+    document.querySelectorAll('.headline-translated').forEach(el => el.remove());
+  }
+}
+
+function updateTranslateUI() {
+  const toggle = document.getElementById('translateToggle');
+  const status = document.getElementById('translateStatus');
+  toggle.className = 'toggle-switch' + (autoTranslate ? ' on' : '');
+  status.textContent = autoTranslate ? 'ON' : 'OFF';
+  document.getElementById('translateNote').textContent = autoTranslate ? '→ Non-English headlines will show translation' : '';
+}
+
+async function translateHeadline(item, text) {
+  if (!text) return;
+  const existing = item.querySelector('.headline-translated');
+  if (existing) { existing.remove(); return; }
+  const tEl = document.createElement('span');
+  tEl.className = 'headline-translated';
+  tEl.textContent = '⟳ translating...';
+  item.querySelector('.headline-text').after(tEl);
+  try {
+    const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=${encodeURIComponent(text)}`;
+    const r = await fetch(url);
+    const d = await r.json();
+    const translated = d[0].map(s => s[0]).join('');
+    if (translated && translated !== text) {
+      tEl.textContent = '↳ ' + translated;
+    } else {
+      tEl.remove();
+    }
+  } catch {
+    tEl.textContent = '↳ [translation unavailable]';
+    tEl.style.color = '#555';
+  }
+}
+
+// ─── RENDER ALL ──────────────────────────────────────────────────────────────
+function renderAll() {
+  const container = document.getElementById('sourcesContainer');
+  container.innerHTML = '';
+  loadedCount = 0;
+  totalCount = sources.length;
+  updateStatus();
+
+  const filtered = activeRegion === 'all' ? sources : sources.filter(s => s.region === activeRegion);
+
+  filtered.forEach((source, i) => {
+    const card = createCard(source, i);
+    container.appendChild(card);
+    loadFeed(source);
+  });
+}
+
+function createCard(source, i) {
+  const card = document.createElement('div');
+  card.className = 'source-card';
+  card.dataset.region = source.region;
+  card.id = 'card-' + source.id;
+  card.style.animationDelay = (i * 0.05) + 's';
+
+  const tagClass = 'tag-' + source.region;
+  const regionLabel = { us: 'US', europe: 'EUROPE', mideast: 'MIDDLE EAST', asia: 'ASIA' }[source.region];
+
+  card.innerHTML = `
+    <div class="source-header">
+      <span class="source-name"><span class="source-flag">${source.flag}</span>${source.name}</span>
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="source-region-tag ${tagClass}">${regionLabel}</span>
+        <button class="remove-btn" title="Remove source" onclick="removeSource('${source.id}')">✕</button>
+      </div>
+    </div>
+    <div class="headlines-list" id="headlines-${source.id}">
+      <div class="headline-loading">loading feed...</div>
+    </div>
+  `;
+  return card;
+}
+
+// ─── LOAD FEED ───────────────────────────────────────────────────────────────
+async function loadFeed(source) {
+  const container = document.getElementById('headlines-' + source.id);
+  if (!container) return;
+
+  let items = null;
+
+  // Strategy 1: rss2json (most reliable, no CORS issues)
+  try {
+    const res = await fetch(RSS2JSON + encodeURIComponent(source.url), { signal: AbortSignal.timeout(14000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.status === 'ok' && data.items && data.items.length > 0) {
+        items = data.items.map(i => ({
+          title: i.title || '',
+          link: i.link || i.guid || '#',
+          pubDate: i.pubDate || ''
+        }));
+      }
+    }
+  } catch (e) { /* fall through */ }
+
+  // Strategy 2: CORS proxies with XML parsing
+  if (!items || items.length === 0) {
+    for (const makeProxy of PROXIES) {
+      try {
+        const proxyUrl = makeProxy(source.url);
+        const res = await fetch(proxyUrl, { signal: AbortSignal.timeout(12000) });
+        if (!res.ok) continue;
+        const data = await res.json();
+        const xmlText = data.contents || data;
+        if (!xmlText || typeof xmlText !== 'string') continue;
+        const parser = new DOMParser();
+        const xml = parser.parseFromString(xmlText, 'text/xml');
+        items = parseRSS(xml);
+        if (items && items.length > 0) break;
+      } catch (e) { continue; }
+    }
+  }
+
+  loadedCount++;
+  updateStatus();
+
+  if (!items || items.length === 0) {
+    container.innerHTML = `<div class="headline-error">⚠ Could not load feed.<br><span style="color:#444">Try refreshing or check the RSS URL.</span><br><a href="${source.url}" target="_blank" style="color:#555;font-size:0.55rem;">Open feed ↗</a></div>`;
+    return;
+  }
+
+  container.innerHTML = '';
+  items.slice(0, 6).forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'headline-item';
+    div.dataset.title = item.title;
+    div.dataset.lang = source.lang || 'en';
+    div.onclick = () => window.open(item.link, '_blank');
+
+    const isNonEn = source.lang && source.lang !== 'en';
+    div.innerHTML = `
+      <span class="headline-text">${escHtml(item.title)}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="headline-meta">${formatDate(item.pubDate)}</span>
+        ${isNonEn ? `<button class="translate-btn" onclick="event.stopPropagation();handleTranslateClick(this, '${escAttr(item.title)}')" title="Translate">⟳ translate</button>` : ''}
+      </div>
+    `;
+    container.appendChild(div);
+
+    if (autoTranslate && isNonEn) {
+      translateHeadline(div, item.title);
+    }
+  });
+  document.getElementById('lastUpdated').textContent = 'LAST UPDATED: ' + new Date().toLocaleTimeString();
+}
+
+function handleTranslateClick(btn, title) {
+  const item = btn.closest('.headline-item');
+  const existing = item.querySelector('.headline-translated');
+  if (existing) { existing.remove(); return; }
+  translateHeadline(item, title);
+}
+
+function parseRSS(xml) {
+  const items = [];
+  const nodes = xml.querySelectorAll('item');
+  nodes.forEach(node => {
+    const title = node.querySelector('title')?.textContent?.trim() || '';
+    const link = node.querySelector('link')?.textContent?.trim() ||
+                 node.querySelector('link')?.getAttribute('href') || '#';
+    const pubDate = node.querySelector('pubDate')?.textContent?.trim() || '';
+    if (title) items.push({ title, link, pubDate });
+  });
+  return items;
+}
+
+function formatDate(str) {
+  if (!str) return '';
+  try {
+    const d = new Date(str);
+    const now = new Date();
+    const diffH = Math.round((now - d) / 3600000);
+    if (diffH < 1) return 'just now';
+    if (diffH < 24) return diffH + 'h ago';
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  } catch { return str.slice(0, 16); }
+}
+
+function updateStatus() {
+  document.getElementById('feedStatus').textContent =
+    loadedCount >= totalCount
+      ? `${totalCount} sources loaded`
+      : `Loading… ${loadedCount}/${totalCount} feeds`;
+}
+
+// ─── ADD / REMOVE ─────────────────────────────────────────────────────────────
+function toggleAddPanel() {
+  const panel = document.getElementById('addPanel');
+  panel.classList.toggle('open');
+}
+
+function addSource() {
+  const name = document.getElementById('newName').value.trim();
+  const url = document.getElementById('newUrl').value.trim();
+  const flag = document.getElementById('newFlag').value.trim() || '📰';
+  const region = document.getElementById('newRegion').value;
+  if (!name || !url) { alert('Please fill in name and URL.'); return; }
+  const newSource = { id: 's' + Date.now(), name, flag, region, url, lang: 'xx' };
+  sources.push(newSource);
+  saveSources();
+  totalCount++;
+  const container = document.getElementById('sourcesContainer');
+  const card = createCard(newSource, sources.length - 1);
+  container.appendChild(card);
+  loadFeed(newSource);
+  document.getElementById('newName').value = '';
+  document.getElementById('newUrl').value = '';
+  document.getElementById('newFlag').value = '';
+  document.getElementById('addPanel').classList.remove('open');
+}
+
+function removeSource(id) {
+  if (!confirm('Remove this source?')) return;
+  sources = sources.filter(s => s.id !== id);
+  saveSources();
+  const card = document.getElementById('card-' + id);
+  if (card) card.remove();
+  totalCount = sources.length;
+  updateStatus();
+}
+
+function refreshAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '↻ ...';
+  loadedCount = 0;
+  updateStatus();
+  sources.forEach(s => {
+    const container = document.getElementById('headlines-' + s.id);
+    if (container) {
+      container.innerHTML = '<div class="headline-loading">refreshing...</div>';
+      loadFeed(s);
+    }
+  });
+  setTimeout(() => { btn.textContent = '↻ REFRESH'; }, 2000);
+}
+
+// ─── UTILS ───────────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return s.replace(/'/g,'&#39;').replace(/"/g,'&quot;').replace(/\n/g,' ');
+}
+
+// ─── START ────────────────────────────────────────────────────────────────────
+init();
+</script>
+</body>
+</html>
